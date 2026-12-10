@@ -5,8 +5,9 @@ let port, connectBtn; // serial port and button
 let lightVal = 0; // light from Arduino
 let tempVal = 0;  // temp from Arduino
 
-let darkLimit = 500; // same as Arduino
-let coldLimit = 450; // same as Arduino
+let darkLimit = 600;  // same as Arduino
+let nightLimit = 350; // same as Arduino
+let coldLimit = 450;  // same as Arduino
 
 let wasDark = 0; // 1 = already told me it's dark
 let wasCold = 0; // 1 = already told me it's cold
@@ -32,7 +33,8 @@ function draw() {
     }
   }
 
-  let isDark = lightVal < darkLimit; // too dark?
+  let isNight = lightVal < nightLimit; // night, no reminder
+  let isDark = lightVal < darkLimit && !isNight; // too dark?
   let isCold = tempVal < coldLimit;  // too cold?
 
   // dark: send one notification
@@ -68,6 +70,8 @@ function draw() {
     text("Turn on your lamp", width / 2, 90);
   } else if (isCold) {
     text("Turn on the heater", width / 2, 90);
+  } else if (isNight) {
+    text("Good night", width / 2, 90);
   } else {
     text("Your desk is comfy", width / 2, 90);
   }
@@ -106,6 +110,8 @@ function draw() {
   textStyle(NORMAL);
   if (isDark) {
     text("Too dark", 40 + cardW / 2, 160 + cardH - 50);
+  } else if (isNight) {
+    text("Night", 40 + cardW / 2, 160 + cardH - 50);
   } else {
     text("Bright enough", 40 + cardW / 2, 160 + cardH - 50);
   }

@@ -89,9 +89,10 @@
           or heat gives a bigger analogRead number.
         </li>
         <li>
-          <b>Outputs:</b> light below 500 turns on the yellow LED (pin 9).
-          Temperature below 450 (about 67&deg;F) turns on the blue LED (pin
-          10) and beeps the buzzer (pin 8) once.
+          <b>Outputs:</b> light between 350 and 600 turns on the yellow LED
+          (pin 9). Below 350 counts as night, so it stays off. Temperature
+          below 450 (about 67&deg;F) turns on the blue LED (pin 10) and beeps
+          the buzzer (pin 8) once.
         </li>
         <li>
           <b>Laptop:</b> the Arduino sends "light,temp" over serial, and a
@@ -159,8 +160,9 @@ int yellowPin = 9;   // yellow LED, turn on lamp
 int bluePin = 10;    // blue LED, turn on heater
 int buzzerPin = 8;   // buzzer
 
-int darkLimit = 500; // below this = too dark
-int coldLimit = 450; // below this = too cold (about 67F)
+int darkLimit = 600;  // below this = too dark
+int nightLimit = 350; // below this = night, no reminder
+int coldLimit = 450;  // below this = too cold (about 67F)
 
 int beeped = 0;      // 1 = already beeped
 
@@ -179,8 +181,8 @@ void loop() {
   Serial.print(",");        // comma
   Serial.println(tempVal);  // send temp
 
-  // too dark: yellow on
-  if (lightVal &lt; darkLimit) {
+  // too dark (but not night): yellow on
+  if (lightVal &lt; darkLimit &amp;&amp; lightVal &gt;= nightLimit) {
     digitalWrite(yellowPin, HIGH);
   } else {
     digitalWrite(yellowPin, LOW);
@@ -217,8 +219,9 @@ let port, connectBtn; // serial port and button
 let lightVal = 0; // light from Arduino
 let tempVal = 0;  // temp from Arduino
 
-let darkLimit = 500; // same as Arduino
-let coldLimit = 450; // same as Arduino
+let darkLimit = 600;  // same as Arduino
+let nightLimit = 350; // same as Arduino
+let coldLimit = 450;  // same as Arduino
 
 let wasDark = 0; // 1 = already told me it's dark
 let wasCold = 0; // 1 = already told me it's cold
@@ -244,7 +247,8 @@ function draw() {
     }
   }
 
-  let isDark = lightVal &lt; darkLimit; // too dark?
+  let isNight = lightVal &lt; nightLimit; // night, no reminder
+  let isDark = lightVal &lt; darkLimit &amp;&amp; !isNight; // too dark?
   let isCold = tempVal &lt; coldLimit;  // too cold?
 
   // dark: send one notification
@@ -280,6 +284,8 @@ function draw() {
     text("Turn on your lamp", width / 2, 90);
   } else if (isCold) {
     text("Turn on the heater", width / 2, 90);
+  } else if (isNight) {
+    text("Good night", width / 2, 90);
   } else {
     text("Your desk is comfy", width / 2, 90);
   }
@@ -318,6 +324,8 @@ function draw() {
   textStyle(NORMAL);
   if (isDark) {
     text("Too dark", 40 + cardW / 2, 160 + cardH - 50);
+  } else if (isNight) {
+    text("Night", 40 + cardW / 2, 160 + cardH - 50);
   } else {
     text("Bright enough", 40 + cardW / 2, 160 + cardH - 50);
   }
@@ -400,7 +408,7 @@ function onConnectButtonClicked() {
         <li>
           <b>Calibrate:</b> open the Serial Monitor, write down the light and
           temperature numbers in normal and dark/cold conditions, and set
-          darkLimit and coldLimit in between.
+          darkLimit, nightLimit and coldLimit from them.
         </li>
         <li>
           <b>Web page:</b> close the Serial Monitor first. In the final-web
@@ -450,8 +458,11 @@ function onConnectButtonClicked() {
       <p>
         My first "dark" guess of 300 made the LED flicker, since covered was
         about 320. I measured instead: light is about 700 normal and 320
-        covered, so I picked 500. Temperature is 485 at 72&deg;F, so I picked
-        450 (about 67&deg;F) and use an ice pack to demo it.
+        covered, so I picked 500, then raised it to 600 since 500 was too
+        dark. I also added a 350 night limit: when it's fully dark I'm
+        probably not at my desk, so it shouldn't remind me. Temperature is 485
+        at 72&deg;F, so I picked 450 (about 67&deg;F) and use an ice pack to
+        demo it.
       </p>
 
       <h3>The buzzer that wouldn't beep</h3>
