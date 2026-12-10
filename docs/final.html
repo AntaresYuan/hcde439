@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, maximum-scale=1.0" />
+
+    <title>Antares Yuan's HCDE 439 Final Project: DeskBuddy!</title>
+
+    <link href="style.css" rel="stylesheet" type="text/css" />
+  </head>
+  <body>
+    <p class="back"><a href="index.html">&larr; Back to home</a></p>
+    <h1>Final Project: DeskBuddy!</h1>
+    <p class="intro">
+      A little box on my desk that reminds me to turn on my lamp when it gets
+      dark and the heater when it gets cold. It also shows both on a web page
+      and pops up a Mac notification.
+    </p>
+
+    <section>
+      <figure>
+        <img
+          src="final-box.jpg"
+          alt="The finished DeskBuddy: an upside-down Kleenex box with a white paper top. In a row on top: a photoresistor, a yellow LED labeled Lamp, a blue LED labeled Heater, a buzzer labeled Beep and a thermistor"
+        />
+        <figcaption>
+          From left: light sensor, Lamp LED, Heater LED, buzzer and
+          temperature sensor.
+        </figcaption>
+      </figure>
+    </section>
+
+    <section>
+      <h2>Demo</h2>
+      <figure>
+        <video
+          src="final-demo.mp4"
+          poster="final-poster.jpg"
+          controls
+          playsinline
+          width="100%"
+        ></video>
+        <figcaption>
+          Full demo with sound.
+        </figcaption>
+      </figure>
+      <div class="two-up" style="grid-template-columns: 1fr 1fr">
+        <figure>
+          <img
+            src="final-dark.gif"
+            alt="Animated gif: a finger covers the light sensor and the yellow Lamp LED turns on"
+          />
+          <figcaption>Dark: Lamp LED on.</figcaption>
+        </figure>
+        <figure>
+          <img
+            src="final-web-lamp.gif"
+            alt="Animated gif: the DeskBuddy web page turns the Desk light card yellow, says Turn on your lamp and shows a Mac notification"
+          />
+          <figcaption>Web page: "Turn on your lamp".</figcaption>
+        </figure>
+        <figure>
+          <img
+            src="final-cold.gif"
+            alt="Animated gif: an ice pack touches the temperature sensor and the blue Heater LED turns on"
+          />
+          <figcaption>Cold: Heater LED on, one beep.</figcaption>
+        </figure>
+        <figure>
+          <img
+            src="final-web-heater.gif"
+            alt="Animated gif: the room temperature on the web page drops from about 70F to 64F and the Room temp card turns blue"
+          />
+          <figcaption>Web page: "Turn on the heater".</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section>
+      <h2>How it works</h2>
+      <ul>
+        <li>
+          <b>Inputs:</b> a photoresistor (A0) and a thermistor (A1), each
+          wired as a voltage divider with a 10k&Omega; resistor, so more light
+          or heat gives a bigger analogRead number.
+        </li>
+        <li>
+          <b>Outputs:</b> light below 500 turns on the yellow LED (pin 9).
+          Temperature below 450 (about 67&deg;F) turns on the blue LED (pin
+          10) and beeps the buzzer (pin 8) once.
+        </li>
+        <li>
+          <b>Laptop:</b> the Arduino sends "light,temp" over serial, and a
+          p5.js page shows both and pops up a notification.
+        </li>
+      </ul>
+      <p>
+        Only cold gets a beep. I can see when my desk gets dark, but cold
+        sneaks up on me, and light changes too often to beep for.
+      </p>
+    </section>
+
+    <section>
+      <h2>Bill of Materials</h2>
+      <ul>
+        <li>Arduino Uno R3 + USB cable (the brain, and power from my laptop)</li>
+        <li>Full-size breadboard + jumper wires</li>
+        <li>Photoresistor + 10k&Omega; resistor (senses how bright my desk is)</li>
+        <li>Thermistor + 10k&Omega; resistor (senses the room temperature)</li>
+        <li>Yellow LED + 220&Omega; resistor (lamp reminder)</li>
+        <li>Blue LED + 220&Omega; resistor (heater reminder)</li>
+        <li>Active buzzer (one beep when it gets cold)</li>
+        <li>Kleenex box, printer paper and tape (the enclosure)</li>
+        <li>Laptop with Chrome (web page and notifications)</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Schematic</h2>
+      <figure>
+        <img
+          src="final-schematic.jpg"
+          alt="Hand-drawn schematic: 5V goes to the photoresistor and the thermistor, each with a 10k ohm resistor to ground. The photoresistor middle goes to A0 and the thermistor middle goes to A1. Pin 9 goes through 220 ohm to the yellow LED, pin 10 through 220 ohm to the blue LED, and pin 8 to the buzzer, all to ground"
+        />
+        <figcaption>
+          Two sensor voltage dividers, two LEDs and a buzzer.
+        </figcaption>
+      </figure>
+    </section>
+
+    <section>
+      <h2>Circuit</h2>
+      <figure>
+        <img
+          src="final-circuit.jpg"
+          alt="Photo of the breadboard before it went into the box: from left the photoresistor, yellow LED, blue LED, buzzer and thermistor spread out in one row, wired to the Arduino's GND, pins 8, 9, 10, A0 and A1"
+        />
+        <figcaption>
+          The circuit before it went into the box.
+        </figcaption>
+      </figure>
+    </section>
+
+    <section>
+      <h2>Arduino code</h2>
+      <p>
+        Based on the analog read sketches from lectures 5 and 6.
+      </p>
+      <pre><code>// DeskBuddy
+// photoresistor + thermistor -&gt; yellow LED, blue LED, buzzer
+
+int lightPin = A0;   // photoresistor
+int tempPin = A1;    // thermistor
+int yellowPin = 9;   // yellow LED, turn on lamp
+int bluePin = 10;    // blue LED, turn on heater
+int buzzerPin = 8;   // buzzer
+
+int darkLimit = 500; // below this = too dark
+int coldLimit = 450; // below this = too cold (about 67F)
+
+int beeped = 0;      // 1 = already beeped
+
+void setup() {
+  Serial.begin(9600);          // start serial
+  pinMode(yellowPin, OUTPUT);  // LED out
+  pinMode(bluePin, OUTPUT);    // LED out
+  pinMode(buzzerPin, OUTPUT);  // buzzer out
+}
+
+void loop() {
+  int lightVal = analogRead(lightPin);  // read light
+  int tempVal = analogRead(tempPin);    // read temp
+
+  Serial.print(lightVal);   // send light
+  Serial.print(",");        // comma
+  Serial.println(tempVal);  // send temp
+
+  // too dark: yellow on
+  if (lightVal &lt; darkLimit) {
+    digitalWrite(yellowPin, HIGH);
+  } else {
+    digitalWrite(yellowPin, LOW);
+  }
+
+  // too cold: blue on, beep once
+  if (tempVal &lt; coldLimit) {
+    digitalWrite(bluePin, HIGH);
+    if (beeped == 0) {
+      digitalWrite(buzzerPin, HIGH);  // beep
+      delay(200);                     // wait
+      digitalWrite(buzzerPin, LOW);   // stop
+      beeped = 1;                     // no more beeps
+    }
+  } else {
+    digitalWrite(bluePin, LOW);
+    beeped = 0;  // can beep next time
+  }
+
+  delay(200);  // wait a bit
+}</code></pre>
+    </section>
+
+    <section>
+      <h2>p5.js code</h2>
+      <p>
+        Based on the brightness example from lecture 13. The page file is
+        <a href="final-web/index.js" target="_blank">final-web/index.js</a>.
+      </p>
+      <pre><code>const BAUD_RATE = 9600; // same as Arduino
+
+let port, connectBtn; // serial port and button
+
+let lightVal = 0; // light from Arduino
+let tempVal = 0;  // temp from Arduino
+
+let darkLimit = 500; // same as Arduino
+let coldLimit = 450; // same as Arduino
+
+let wasDark = 0; // 1 = already told me it's dark
+let wasCold = 0; // 1 = already told me it's cold
+
+function setup() {
+  setupSerial(); // set up serial (below)
+  createCanvas(windowWidth, windowHeight); // full window
+  textFont("system-ui");
+  textAlign(CENTER, CENTER);
+}
+
+function draw() {
+  const portIsOpen = checkPort(); // is Arduino connected?
+  if (!portIsOpen) return; // stop if not
+
+  // read one line, like "700,485"
+  let str = port.readUntil("\n");
+  if (str.length &gt; 0) {
+    let arr = str.trim().split(","); // split at comma
+    if (arr.length == 2) {
+      lightVal = Number(arr[0]); // first number = light
+      tempVal = Number(arr[1]);  // second number = temp
+    }
+  }
+
+  let isDark = lightVal &lt; darkLimit; // too dark?
+  let isCold = tempVal &lt; coldLimit;  // too cold?
+
+  // dark: send one notification
+  if (isDark &amp;&amp; wasDark == 0) {
+    sendNote("Your desk is getting dark. Turn on your lamp!");
+    wasDark = 1;
+  }
+  if (!isDark) {
+    wasDark = 0; // ready for next time
+  }
+
+  // cold: send one notification
+  if (isCold &amp;&amp; wasCold == 0) {
+    sendNote("Your room is getting cold. Turn on the heater!");
+    wasCold = 1;
+  }
+  if (!isCold) {
+    wasCold = 0; // ready for next time
+  }
+
+  // about how warm it is (72F at 485, 67F at 450)
+  let tempF = round(map(tempVal, 450, 485, 67, 72));
+
+  background(245); // light gray
+
+  // top message
+  fill(40);
+  textSize(40);
+  textStyle(BOLD);
+  if (isDark &amp;&amp; isCold) {
+    text("Turn on your lamp and heater", width / 2, 90);
+  } else if (isDark) {
+    text("Turn on your lamp", width / 2, 90);
+  } else if (isCold) {
+    text("Turn on the heater", width / 2, 90);
+  } else {
+    text("Your desk is comfy", width / 2, 90);
+  }
+
+  let cardW = width / 2 - 60; // card width
+  let cardH = height - 220;   // card height
+
+  // light card: yellow when dark
+  if (isDark) {
+    fill(255, 205, 60);
+  } else {
+    fill(255);
+  }
+  stroke(210);
+  rect(40, 160, cardW, cardH, 20);
+
+  // temp card: blue when cold
+  if (isCold) {
+    fill(110, 170, 255);
+  } else {
+    fill(255);
+  }
+  rect(width / 2 + 20, 160, cardW, cardH, 20);
+
+  noStroke();
+  fill(40);
+
+  // light card text
+  textSize(26);
+  textStyle(NORMAL);
+  text("Desk light", 40 + cardW / 2, 210);
+  textSize(72);
+  textStyle(BOLD);
+  text(lightVal, 40 + cardW / 2, 160 + cardH / 2);
+  textSize(22);
+  textStyle(NORMAL);
+  if (isDark) {
+    text("Too dark", 40 + cardW / 2, 160 + cardH - 50);
+  } else {
+    text("Bright enough", 40 + cardW / 2, 160 + cardH - 50);
+  }
+
+  // temp card text
+  textSize(26);
+  text("Room temp", width / 2 + 20 + cardW / 2, 210);
+  textSize(72);
+  textStyle(BOLD);
+  text("~" + tempF + "°F", width / 2 + 20 + cardW / 2, 160 + cardH / 2);
+  textSize(22);
+  textStyle(NORMAL);
+  if (isCold) {
+    text("Too cold", width / 2 + 20 + cardW / 2, 160 + cardH - 50);
+  } else {
+    text("Warm enough", width / 2 + 20 + cardW / 2, 160 + cardH - 50);
+  }
+}
+
+// pop up a Mac notification
+function sendNote(msg) {
+  if (Notification.permission == "granted") {
+    new Notification("DeskBuddy", { body: msg });
+  }
+}
+
+function windowResized() {
+  resizeCanvas(windowWidth, windowHeight); // fit new window size
+}
+
+// Three helper functions for the serial connection (from class).
+
+function setupSerial() {
+  port = createSerial();
+
+  // open the port we used last time
+  let usedPorts = usedSerialPorts();
+  if (usedPorts.length &gt; 0) {
+    port.open(usedPorts[0], BAUD_RATE);
+  }
+
+  // connect button
+  connectBtn = createButton("Connect to Arduino");
+  connectBtn.position(5, 5);
+  connectBtn.mouseClicked(onConnectButtonClicked);
+}
+
+function checkPort() {
+  if (!port.opened()) {
+    connectBtn.html("Connect to Arduino");
+    background("gray");
+    return false;
+  } else {
+    connectBtn.html("Disconnect");
+    return true;
+  }
+}
+
+function onConnectButtonClicked() {
+  Notification.requestPermission(); // ask to show notifications
+  if (!port.opened()) {
+    port.open(BAUD_RATE); // open port
+  } else {
+    port.close(); // close port
+  }
+}</code></pre>
+    </section>
+
+    <section>
+      <h2>Process</h2>
+
+      <h3>Why and how I started</h3>
+      <p>
+        Seattle gets dark before 5pm in winter, and I kept noticing too late
+        that I was studying in the dark and the cold. I picked parts we used
+        in class, got the circuit working on a breadboard first, measured real
+        sensor values, and then planned the layout to fit a box.
+      </p>
+
+      <h3>Both readings were 0</h3>
+      <figure>
+        <img
+          src="final-first-build.jpg"
+          alt="The first version of the circuit on the breadboard next to the Arduino, with the yellow LED on"
+        />
+        <figcaption>My first build.</figcaption>
+      </figure>
+      <p>
+        The LEDs worked but both sensors read 0. The two sensor wires that
+        should go to the + rail were plugged into the &minus; rail, so the
+        sensors got no power.
+      </p>
+
+      <h3>Calibrating</h3>
+      <p>
+        My first "dark" guess of 300 made the LED flicker, since covered was
+        about 320. I measured instead: light is about 700 normal and 320
+        covered, so I picked 500. Temperature is 485 at 72&deg;F, so I picked
+        450 (about 67&deg;F) and use an ice pack to demo it.
+      </p>
+
+      <h3>The buzzer that wouldn't beep</h3>
+      <figure>
+        <img
+          src="final-debug-buzzer.jpg"
+          alt="Close-up of the breadboard with the buzzer wired straight to the + rail for testing, next to the blue LED"
+        />
+        <figcaption>Testing the buzzer straight from the + rail.</figcaption>
+      </figure>
+      <p>
+        The wiring was right but the buzzer stayed silent. Swapping the two
+        jumper wires fixed it. They were broken inside.
+      </p>
+
+      <h3>Fitting it in a box</h3>
+      <p>
+        I spread the parts about 2 cm apart in one row so they line up with
+        the lid, with the thermistor far from the Arduino's heat. The body is
+        an upside-down Kleenex box with a paper top.
+      </p>
+    </section>
+  </body>
+</html>
