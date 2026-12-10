@@ -16,6 +16,10 @@
       dark and the heater when it gets cold. It also shows both on a web page
       and pops up a Mac notification.
     </p>
+    <p>
+      Why: Seattle gets dark before 5pm in winter, and I kept noticing too
+      late that I was studying in the dark and the cold.
+    </p>
 
     <section>
       <figure>
@@ -383,14 +387,49 @@ function onConnectButtonClicked() {
     </section>
 
     <section>
+      <h2>Build notes</h2>
+      <ul>
+        <li>
+          <b>LEDs:</b> the long leg faces the Arduino pin, and each LED has a
+          220&Omega; resistor in series.
+        </li>
+        <li>
+          <b>Buzzer:</b> use an active buzzer (the one with the sticker), with
+          the + leg on pin 8.
+        </li>
+        <li>
+          <b>Calibrate:</b> open the Serial Monitor, write down the light and
+          temperature numbers in normal and dark/cold conditions, and set
+          darkLimit and coldLimit in between.
+        </li>
+        <li>
+          <b>Web page:</b> close the Serial Monitor first. In the final-web
+          folder run <code>python3 -m http.server</code>, open
+          localhost:8000 in Chrome, click Connect and allow notifications.
+          Opening the file directly won't show notifications.
+        </li>
+        <li>
+          <b>Box:</b> turn a tissue box upside down, raise the circuit on
+          cardboard so the parts reach the top, poke holes for them, and run
+          the USB cable out the old tissue opening.
+        </li>
+      </ul>
+    </section>
+
+    <section>
       <h2>Process</h2>
 
-      <h3>Why and how I started</h3>
+      <h3>Coming up with the idea</h3>
       <p>
-        Seattle gets dark before 5pm in winter, and I kept noticing too late
-        that I was studying in the dark and the cold. I picked parts we used
-        in class, got the circuit working on a breadboard first, measured real
-        sensor values, and then planned the layout to fit a box.
+        I went through a few ideas, like a smart mug coaster and a phone-lock
+        box, and picked this one because it solves a problem I actually have
+        and uses sensors we already learned in class.
+      </p>
+
+      <h3>How I approached it</h3>
+      <p>
+        I got the circuit working on a breadboard first, measured real sensor
+        values, and then planned the layout to fit a box.
       </p>
 
       <h3>Both readings were 0</h3>
@@ -434,6 +473,13 @@ function onConnectButtonClicked() {
         the lid, with the thermistor far from the Arduino's heat. The body is
         an upside-down Kleenex box with a paper top.
       </p>
+
+      <h3>Lessons learned</h3>
+      <ul>
+        <li>A wire that looks fine isn't always connected. Swap parts one at a time.</li>
+        <li>Measure sensor values instead of guessing the limits.</li>
+        <li>Plan for the enclosure before wiring, so nothing has to be rewired later.</li>
+      </ul>
     </section>
   </body>
 </html>
